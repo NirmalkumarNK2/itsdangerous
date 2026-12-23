@@ -15,6 +15,7 @@ from itsdangerous.exc import BadSignature
 from itsdangerous.serializer import Serializer
 from itsdangerous.signer import _lazy_sha1
 from itsdangerous.signer import Signer
+from itsdangerous.url_safe import URLSafeSerializer
 
 
 @overload
@@ -181,6 +182,21 @@ class TestSerializer:
 
         for signer in unsigners:
             assert signer.digest_method == hashlib.sha256
+
+    def test_unexpected_kwarg(self, serializer: Serializer, value: Any):
+        signed = serializer.dumps(value)
+
+        with pytest.raises(TypeError):
+            serializer.loads(signed, unknown=True)
+
+
+@pytest.mark.parametrize("cls", (Serializer, URLSafeSerializer))
+def test_loads_rejects_max_age(cls: type[Serializer]):
+    serializer = cls("secret-key")
+    signed = serializer.dumps({"id": 42})
+
+    with pytest.raises(TypeError):
+        serializer.loads(signed, max_age=-1)
 
 
 def test_digests():
